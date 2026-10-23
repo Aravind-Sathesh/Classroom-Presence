@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build `mod_presence`, a Moodle 4.4 activity module that imports the timetable,
+**Goal:** Build `mod_presence`, a Moodle 5.3 activity module that imports the timetable,
 runs lecture sessions, binds student devices, accepts signed evidence bundles, scores each
 session when it closes, and writes attendance to the gradebook.
 
@@ -13,7 +13,7 @@ top. Scoring runs as an ad-hoc task after the session closes. Checks plug into t
 through a small `check` interface: sub-project 1 ships only the signature check, and later
 sub-projects add the rest.
 
-**Tech Stack:** PHP 8.1+, Moodle 4.4 core APIs (DML, XMLDB, events, tasks, gradebook,
+**Tech Stack:** PHP 8.3+, Moodle 5.3 core APIs (DML, XMLDB, events, tasks, gradebook,
 completion, calendar, messaging, Privacy API, backup/restore, external API), the PHP
 OpenSSL extension (ECDSA P-256), PHPUnit and Behat through moodle-docker.
 
@@ -22,7 +22,8 @@ it is in [HANDOVER.md](HANDOVER.md).
 
 ## Global Constraints
 
-- Moodle **4.4** (`$plugin->requires = 2024042200`). PHP **8.1+**.
+- Moodle **5.3** (`$plugin->requires = 2026100500`). PHP **8.3+**. Since Moodle 5.1 the web root is
+  `public/`, so the plugin is mounted at `public/mod/presence`; `dev/test` maps `mod/...` paths there.
 - Component `mod_presence`. All plugin code lives in `presence/mod/presence/`. Run every
   command in this plan from the `presence/` folder.
 - No new third-party dependencies. Crypto uses PHP's built-in `openssl_*` functions only.
@@ -91,17 +92,37 @@ These were settled while writing this plan. Task 14 copies them into DESIGN.md.
    Reinstalling the app creates new keys, which counts as a new device and goes to admin
    approval.
 9. **`emit.php` (the classroom PC player) is sub-project 3.**
+10. **Moodle 5.3 instead of 4.4.** Boost 5.3 has native light/dark colour modes, so plugin pages use
+    Bootstrap 5 components and theme colours and carry no colour palette of their own.
+    Moodle 5.3 runs PHPUnit 11: tests declare coverage with attributes
+    (`#[\PHPUnit\Framework\Attributes\CoversClass(...)]`, `CoversFunction`) instead of `@covers`.
+11. **The pages from Task 11 were built early, to a different design.** The report shows one session
+    at a time (custom date and session pickers), a row per student and a column per check, with the
+    selfie beside the enrolment photo, a "Needs review" filter and CSV download. `report` has
+    `sessions_between`, `session_dates`, `progress`, `rows`, `student_sessions` and
+    `student_attendance` instead of `matrix`, `cell` and `student_marks`; `tests/report_test.php`
+    covers them. Still to build in Task 11: rescore (`can_rescore`, `rescore`), the device approval
+    page and the Behat flow. View's Start/End buttons post to `view.php`, which handles them once
+    `session_manager` exists (Task 7).
+12. **Check names are report columns.** The report reads evidence verdicts by key: `selfie`,
+    `signature`, `attestation`, `ultrasonic`, `location`. Each later check's `name()` must use these.
+    The capacity column comes from open `overcapacity` flags. Mesh and cluster have no column yet.
+13. **Selfies are files** in the module context, area `selfie`, item id = evidence id, served by
+    `presence_pluginfile` to `viewreports` only. Task 12's privacy provider must export and delete them.
 
 ## File Structure
 
 ```
 presence/
   dev/                          moodle-docker wrapper scripts (Task 1)
-    README.md  mdc  test  behat  local.yml
+    README.md  mdc  test  behat  local.yml  apache.conf  build-js
+    seed.php  google-login.php    demo data, Google sign-in (dev only)
   mod/presence/
-    version.php  lib.php  mod_form.php  settings.php
+    version.php  lib.php  mod_form.php  settings.php  styles.css
     view.php  index.php  report.php  devices.php  timetable_import.php
     pix/monologo.svg
+    templates/  view_teacher view_student report dropdown datepicker (.mustache)
+    amd/src/    popover.js dropdown.js datepicker.js report.js  (built into amd/build by dev/build-js)
     lang/en/presence.php
     db/install.xml  access.php  tasks.php  messages.php  services.php
     classes/
@@ -165,16 +186,20 @@ presence/
   `static spki(OpenSSLAsymmetricKey $key): string` and
   `static sign(OpenSSLAsymmetricKey $key, string $data): string`.
 
-- [ ] **Step 1: Set up moodle-docker (one-time)**
+- [x] **Step 1: Set up moodle-docker (one-time)**
 
 ```bash
 mkdir -p ~/moodle-dev
-git clone --depth 1 -b MOODLE_404_STABLE https://github.com/moodle/moodle.git ~/moodle-dev/moodle
+git clone --depth 1 -b MOODLE_503_STABLE https://github.com/moodle/moodle.git ~/moodle-dev/moodle
 git clone https://github.com/moodlehq/moodle-docker.git ~/moodle-dev/moodle-docker
 cp ~/moodle-dev/moodle-docker/config.docker-template.php ~/moodle-dev/moodle/config.php
 ```
 
-- [ ] **Step 2: Write the dev scripts**
+- [x] **Step 2: Write the dev scripts**
+
+Moodle 5.1+ serves only `public/`, so the plugin mounts at `public/mod/presence` and Apache gets
+its own vhost. `dev/seed.php` (demo data) and `dev/google-login.php` (Google sign-in) are dev
+conveniences documented in the README; they are not part of this task.
 
 `dev/local.yml`:
 
@@ -182,7 +207,22 @@ cp ~/moodle-dev/moodle-docker/config.docker-template.php ~/moodle-dev/moodle/con
 services:
   webserver:
     volumes:
-      - "${PRESENCE_DIR}/mod/presence:/var/www/html/mod/presence"
+      - "${PRESENCE_DIR}/mod/presence:/var/www/html/public/mod/presence"
+      - "${PRESENCE_DIR}/dev/apache.conf:/etc/apache2/sites-enabled/000-default.conf"
+```
+
+`dev/apache.conf`:
+
+```apache
+# Moodle 5.1+ serves only the public/ folder; r.php routes paths that aren't files.
+<VirtualHost *:80>
+    DocumentRoot /var/www/html/public
+    <Directory /var/www/html/public>
+        AllowOverride All
+        Require all granted
+        FallbackResource /r.php
+    </Directory>
+</VirtualHost>
 ```
 
 `dev/mdc`:
@@ -197,7 +237,7 @@ PRESENCE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 export PRESENCE_DIR
 export MOODLE_DOCKER_WWWROOT="$MOODLE_DEV/moodle"
 export MOODLE_DOCKER_DB="${MOODLE_DOCKER_DB:-pgsql}"
-export MOODLE_DOCKER_PHP_VERSION="${MOODLE_DOCKER_PHP_VERSION:-8.2}"
+export MOODLE_DOCKER_PHP_VERSION="${MOODLE_DOCKER_PHP_VERSION:-8.3}"
 cp "$PRESENCE_DIR/dev/local.yml" "$MOODLE_DEV/moodle-docker/local.yml"
 exec "$MOODLE_DEV/moodle-docker/bin/moodle-docker-compose" "$@"
 ```
@@ -210,10 +250,12 @@ exec "$MOODLE_DEV/moodle-docker/bin/moodle-docker-compose" "$@"
 # Usage: dev/test [path-or-phpunit-args...]   (default: all mod_presence tests)
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
-"$DIR/mdc" exec -T webserver php admin/tool/phpunit/cli/init.php >/dev/null \
-  || { "$DIR/mdc" exec -T webserver php admin/tool/phpunit/cli/util.php --drop >/dev/null \
-       && "$DIR/mdc" exec -T webserver php admin/tool/phpunit/cli/init.php >/dev/null; }
-[ $# -eq 0 ] && set -- mod/presence/tests
+"$DIR/mdc" exec -T webserver php public/admin/tool/phpunit/cli/init.php >/dev/null \
+  || { "$DIR/mdc" exec -T webserver php public/admin/tool/phpunit/cli/util.php --drop >/dev/null \
+       && "$DIR/mdc" exec -T webserver php public/admin/tool/phpunit/cli/init.php >/dev/null; }
+[ $# -eq 0 ] && set -- --testsuite mod_presence_testsuite
+# Plugin code lives under public/ since Moodle 5.1; accept paths with or without it.
+for arg; do case "$arg" in mod/*) arg="public/$arg" ;; esac; set -- "$@" "$arg"; shift; done
 exec "$DIR/mdc" exec -T webserver vendor/bin/phpunit "$@"
 ```
 
@@ -224,8 +266,31 @@ exec "$DIR/mdc" exec -T webserver vendor/bin/phpunit "$@"
 # Rebuilds the Behat site if needed and runs the mod_presence features.
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
-"$DIR/mdc" exec -T -u www-data webserver php admin/tool/behat/cli/init.php >/dev/null
-exec "$DIR/mdc" exec -T -u www-data webserver php admin/tool/behat/cli/run.php --tags=@mod_presence "$@"
+"$DIR/mdc" exec -T -u www-data webserver php public/admin/tool/behat/cli/init.php >/dev/null
+exec "$DIR/mdc" exec -T -u www-data webserver php public/admin/tool/behat/cli/run.php --tags=@mod_presence "$@"
+```
+
+`dev/build-js`:
+
+```sh
+#!/bin/sh
+# Builds mod/presence/amd/build with Moodle's grunt. Grunt ignores symlinked plugins, so this
+# builds from a temporary copy inside the Moodle checkout.
+# Needs Node 22 (nvm use 22) and `npm ci` once in $MOODLE_DEV/moodle.
+#
+# The copy goes into the folder the web container bind-mounts the plugin over. Only its
+# contents are touched: deleting the folder itself breaks the mount until a restart.
+set -e
+: "${MOODLE_DEV:=$HOME/moodle-dev}"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+TMP="$MOODLE_DEV/moodle/public/mod/presence"
+mkdir -p "$TMP"
+find "$TMP" -mindepth 1 -delete
+cp -R "$DIR/mod/presence/." "$TMP/"
+(cd "$TMP" && npx grunt amd)
+rm -rf "$DIR/mod/presence/amd/build"
+cp -R "$TMP/amd/build" "$DIR/mod/presence/amd/build"
+find "$TMP" -mindepth 1 -delete
 ```
 
 `dev/README.md`:
@@ -233,7 +298,7 @@ exec "$DIR/mdc" exec -T -u www-data webserver php admin/tool/behat/cli/run.php -
 ````markdown
 # Dev environment
 
-Needs Docker, plus a Moodle 4.4 checkout and moodle-docker side by side in `~/moodle-dev`
+Needs Docker, plus a Moodle 5.3 checkout and moodle-docker side by side in `~/moodle-dev`
 (set `MOODLE_DEV` to use another folder). See Task 1 of PLAN-1-plugin-core.md for the
 one-time clone.
 
@@ -241,27 +306,32 @@ one-time clone.
 chmod +x dev/mdc dev/test dev/behat
 dev/mdc up -d                                   # start Postgres, web server, Selenium
 dev/mdc exec webserver php admin/cli/install_database.php --agree-license \
-  --fullname="Presence dev" --shortname=dev --adminpass=test --adminemail=admin@example.com
+  --fullname="Moodle | BITS Hyderabad" --shortname="Moodle | BITS Hyderabad" --adminpass=test --adminemail=admin@example.com
 dev/test                                        # all PHPUnit tests
 dev/test mod/presence/tests/timetable_test.php  # one file
 dev/behat                                       # Behat features tagged @mod_presence
 dev/mdc exec webserver php admin/cli/upgrade.php --non-interactive   # after a version bump
 dev/mdc down
+dev/mdc exec -T webserver php < dev/seed.php     # demo course, students and a week of sessions
+dev/mdc exec -T -e STUDENT_EMAIL=... -e TEACHER_EMAIL=... webserver php < dev/google-login.php   # Google sign-in
+dev/build-js                                    # rebuild amd/build (needs `nvm use 22`, `npm ci` in moodle/)
+dev/mdc exec webserver php admin/cli/purge_caches.php   # after changing styles, templates or strings
 ```
 
-The dev site is at http://localhost:8000 (admin / test).
+The dev site is at http://localhost:8000. Logins: admin / test, and after seeding
+teacher / Teacher1! and student / Student1! (or Google, see dev/google-login.php).
 ````
 
 Run:
 
 ```bash
-chmod +x dev/mdc dev/test dev/behat
+chmod +x dev/mdc dev/test dev/behat dev/build-js
 dev/mdc up -d
 ```
 
 Expected: `docker ps` shows the webserver, db and selenium containers running.
 
-- [ ] **Step 3: Write the failing test**
+- [x] **Step 3: Write the failing test**
 
 `mod/presence/tests/lib_test.php`:
 
@@ -270,9 +340,8 @@ namespace mod_presence;
 
 /**
  * Tests for the activity lifecycle callbacks in lib.php.
- *
- * @covers ::presence_delete_instance
  */
+#[\PHPUnit\Framework\Attributes\CoversFunction('presence_delete_instance')]
 final class lib_test extends \advanced_testcase {
     public function test_create_and_delete_instance_removes_sessions(): void {
         global $CFG, $DB;
@@ -312,12 +381,12 @@ final class lib_test extends \advanced_testcase {
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it fails**
+- [x] **Step 4: Run the test to verify it fails**
 
 Run: `dev/test mod/presence/tests/lib_test.php`
 Expected: FAIL. The test site can't install yet, because `mod/presence` has no `version.php`.
 
-- [ ] **Step 5: Write the plugin skeleton**
+- [x] **Step 5: Write the plugin skeleton**
 
 `mod/presence/version.php`:
 
@@ -326,7 +395,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_presence';
 $plugin->version = 2026102300;
-$plugin->requires = 2024042200;
+$plugin->requires = 2026100500;
 $plugin->maturity = MATURITY_ALPHA;
 $plugin->release = '0.1.0';
 ```
@@ -598,7 +667,7 @@ defined('MOODLE_INTERNAL') || die();
 function presence_supports(string $feature) {
     return match ($feature) {
         FEATURE_MOD_INTRO, FEATURE_SHOW_DESCRIPTION => true,
-        FEATURE_MOD_PURPOSE => MOD_PURPOSE_ADMINISTRATION,
+        FEATURE_MOD_PURPOSE => MOD_PURPOSE_OTHER,
         default => null,
     };
 }
@@ -740,18 +809,18 @@ echo $OUTPUT->footer();
 ```php
 defined('MOODLE_INTERNAL') || die();
 
-$string['modulename'] = 'Presence';
-$string['modulename_help'] = 'Anti-proxy attendance. Students mark from the Presence mobile app, and Moodle scores each lecture when it closes.';
-$string['modulenameplural'] = 'Presence activities';
-$string['pluginadministration'] = 'Presence administration';
-$string['pluginname'] = 'Presence';
-$string['presence:addinstance'] = 'Add a Presence activity';
+$string['modulename'] = 'Classroom Presence';
+$string['modulename_help'] = 'Anti-proxy attendance. Students mark from the Classroom Presence mobile app, and Moodle scores each lecture when it closes.';
+$string['modulenameplural'] = 'Classroom Presence activities';
+$string['pluginadministration'] = 'Classroom Presence administration';
+$string['pluginname'] = 'Classroom Presence';
+$string['presence:addinstance'] = 'Add a Classroom Presence activity';
 $string['presence:approvedevices'] = 'Approve device changes';
 $string['presence:importtimetable'] = 'Import the timetable';
 $string['presence:managesessions'] = 'Start and end sessions';
 $string['presence:mark'] = 'Mark attendance';
 $string['presence:reviewflags'] = 'Review flags';
-$string['presence:view'] = 'View Presence';
+$string['presence:view'] = 'View Classroom Presence';
 $string['presence:viewreports'] = 'View attendance reports';
 ```
 
@@ -847,12 +916,12 @@ class mod_presence_generator extends testing_module_generator {
 }
 ```
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `dev/test mod/presence/tests/lib_test.php`
 Expected: PASS (2 tests).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add dev mod/presence
@@ -1762,7 +1831,7 @@ In `mod/presence/lib.php`, replace `presence_supports()` with:
 function presence_supports(string $feature) {
     return match ($feature) {
         FEATURE_MOD_INTRO, FEATURE_SHOW_DESCRIPTION, FEATURE_GRADE_HAS_GRADE, FEATURE_COMPLETION_HAS_RULES => true,
-        FEATURE_MOD_PURPOSE => MOD_PURPOSE_ADMINISTRATION,
+        FEATURE_MOD_PURPOSE => MOD_PURPOSE_OTHER,
         default => null,
     };
 }
@@ -4399,7 +4468,7 @@ Feature: Teachers run a lecture session
 
   Scenario: Students are told to use the app
     Given I am on the "Lectures" "presence activity" page logged in as "student1"
-    Then I should see "Mark attendance from the Presence app."
+    Then I should see "Attendance is marked from the Classroom Presence app."
     And I should not see "Start session"
 ```
 
@@ -4754,7 +4823,7 @@ $string['approve'] = 'Approve';
 $string['currentdevice'] = 'Current phone';
 $string['endsession'] = 'End session';
 $string['facechecks'] = 'Face checks: {$a->done} / {$a->total}';
-$string['markfromapp'] = 'Mark attendance from the Presence app.';
+$string['markfromapp'] = 'Attendance is marked from the Classroom Presence app.';
 $string['newdevice'] = 'New phone';
 $string['nopendingdevices'] = 'No phones are waiting for approval.';
 $string['nosessionstoday'] = 'No sessions are scheduled for today.';

@@ -11,7 +11,10 @@ plugin core) far enough to plan. Sub-projects 2–7 get their own spec when they
 | Topic | Decision |
 | --- | --- |
 | Where it lives | A new Moodle activity module, `mod_presence`, built on Moodle core APIs. It does not depend on mod_attendance |
-| Moodle version | 4.4 (the dev Moodle + MariaDB compose file used for the earlier OAE LTI work runs this version) |
+| Moodle version | 5.3 LTS (changed from 4.4 on Oct 23, 2026 for Boost's native light/dark colour modes on Bootstrap 5.3). PHP 8.3+ |
+| Names | The site is "Moodle \| BITS Hyderabad". The activity module is shown as "Classroom Presence" (component `mod_presence`) |
+| Look | Boost's own light, dark and system colour modes. Plugin pages use Bootstrap 5 components and theme colours, with no palette of their own |
+| Sign-in | Google (OAuth 2) for students and teachers, linked to the Moodle account with the same verified email. Sign-in never creates accounts. The admin keeps a password login |
 | Student/teacher app | One React Native app (Android + iOS), with Kotlin/Swift native modules for audio, BLE, keystore and attestation |
 | In the room | The classroom PC plays the ultrasonic signal from a Moodle page (Web Audio). The teacher's phone runs the app in teacher mode as the BLE anchor |
 | Face matching | A self-hosted sidecar service on campus. Images never leave the institution. Matching runs slowly in the background, and the teacher sees its progress |
