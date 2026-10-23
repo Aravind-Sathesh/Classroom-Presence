@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_presence/datepicker
+
+    Custom date picker. `value` and `today` are ISO dates; `marked` is a comma-separated list
+    of ISO dates that get a dot (days with sessions). amd/src/datepicker.js draws the month
+    and submits the enclosing form when a day is chosen.
+
+    Example context (json):
+    {
+        "id": "presence-date",
+        "name": "date",
+        "label": "Date",
+        "value": "2026-10-22",
+        "valuelabel": "Thu, 22 Oct 2026",
+        "today": "2026-10-23",
+        "marked": "2026-10-21,2026-10-22"
+    }
+}}
+<div>
+    <div id="{{id}}-label" class="form-label small text-body-secondary mb-1">{{label}}</div>
+    <div class="presence-picker" id="{{id}}" data-value="{{value}}" data-today="{{today}}" data-marked="{{marked}}">
+        <input type="hidden" name="{{name}}" value="{{value}}">
+        <button type="button" class="form-select form-select-sm text-start presence-trigger" aria-haspopup="dialog" aria-expanded="false"
+                aria-labelledby="{{id}}-label {{id}}-value">
+            <span id="{{id}}-value">{{valuelabel}}</span>
+        </button>
+        <div class="dropdown-menu show p-2 presence-popover presence-cal" role="dialog" aria-label="{{#str}}choosedate, mod_presence{{/str}}" hidden>
+            <div class="d-flex align-items-center justify-content-between mb-1">
+                <button type="button" class="btn btn-sm presence-nav" data-step="-1"
+                        aria-label="{{#str}}previousmonth, mod_presence{{/str}}">&lsaquo;</button>
+                <span class="fw-semibold" aria-live="polite"></span>
+                <button type="button" class="btn btn-sm presence-nav" data-step="1"
+                        aria-label="{{#str}}nextmonth, mod_presence{{/str}}">&rsaquo;</button>
+            </div>
+            <div class="presence-grid"></div>
+            <div class="border-top mt-2 pt-2"><button type="button" class="btn btn-sm btn-link px-1" data-today>{{#str}}today{{/str}}</button></div>
+        </div>
+    </div>
+</div>
+{{#js}}
+require(['mod_presence/datepicker'], function(datepicker) {
+    datepicker.init('{{id}}');
+});
+{{/js}}

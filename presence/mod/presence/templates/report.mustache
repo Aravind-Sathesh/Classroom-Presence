@@ -1,0 +1,153 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_presence/report
+
+    One session's attendance: a row per student, a column per check.
+
+    Example context (json):
+    {
+        "formaction": "https://example.com/mod/presence/report.php",
+        "cmid": 3,
+        "date": {"id": "presence-date", "name": "date", "label": "Date", "value": "2026-10-22",
+                 "valuelabel": "Thu, 22 Oct 2026", "today": "2026-10-23", "marked": "2026-10-22"},
+        "session": {"id": "presence-session", "name": "sessionid", "label": "Session", "value": "5",
+                    "valuelabel": "09:00–09:50 · L1 · LT-1",
+                    "options": [{"value": "5", "label": "09:00–09:50 · L1 · LT-1", "selected": true}]},
+        "filter": {"id": "presence-filter", "name": "filter", "label": "Show", "value": "all",
+                   "valuelabel": "All students",
+                   "options": [{"value": "all", "label": "All students", "selected": true}]},
+        "downloadurl": "https://example.com/mod/presence/report.php?id=3&download=csv",
+        "summary": {"status": "Closed", "live": false, "marked": "9 of 10", "present": "8", "review": 2,
+                    "progress": {"done": 9, "total": 9, "percent": 100}
+        },
+        "rows": [{
+            "name": "Ananya Iyer", "idnumber": "2023A3PS0101", "group": "L1",
+            "marked": {"time": "09:03", "enrolurl": "https://example.com/u.png", "selfieurl": "",
+                       "checks": [{"pass": true}], "rechecks": "3/3", "recheckfail": false,
+                       "device": "Google Pixel 8", "devicepending": false},
+            "result": "Present", "resultclass": ""
+        }]
+    }
+}}
+<div class="presence">
+    <form method="get" action="{{formaction}}" class="d-flex flex-wrap align-items-end gap-3 mb-3">
+        <input type="hidden" name="id" value="{{cmid}}">
+        {{#date}}{{> mod_presence/datepicker }}{{/date}}
+        {{#session}}{{> mod_presence/dropdown }}{{/session}}
+        {{#filter}}{{> mod_presence/dropdown }}{{/filter}}
+        <span class="flex-grow-1"></span>
+        {{#downloadurl}}
+        <a class="btn btn-sm btn-outline-secondary" href="{{downloadurl}}">{{#str}}downloadcsv, mod_presence{{/str}}</a>
+        {{/downloadurl}}
+    </form>
+
+    <div class="card">
+        {{#summary}}
+        <div class="d-flex flex-wrap gap-4 px-3 py-2 border-bottom presence-summary">
+            <div class="d-grid"><span class="small text-body-secondary">{{#str}}status{{/str}}</span><b class="{{#live}}text-danger{{/live}}">{{status}}</b></div>
+            <div class="d-grid"><span class="small text-body-secondary">{{#str}}marked, mod_presence{{/str}}</span><b>{{marked}}</b></div>
+            <div class="d-grid"><span class="small text-body-secondary">{{#str}}present, mod_presence{{/str}}</span><b>{{present}}</b></div>
+            <div class="d-grid"><span class="small text-body-secondary">{{#str}}needsreview, mod_presence{{/str}}</span><b>{{review}}</b></div>
+            {{#progress}}
+            <div class="d-grid">
+                <span class="small text-body-secondary">{{#str}}facechecks, mod_presence{{/str}}</span>
+                <b>{{done}} / {{total}}</b>
+                <div class="progress mt-1 presence-bar" role="progressbar" aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: {{percent}}%"></div>
+                </div>
+            </div>
+            {{/progress}}
+        </div>
+        {{/summary}}
+        <div class="table-responsive">
+            <table class="table table-sm small align-middle text-nowrap mb-0" id="presence-report">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}student, mod_presence{{/str}}</th>
+                        <th scope="col">{{#str}}group{{/str}}</th>
+                        <th scope="col">{{#str}}marked, mod_presence{{/str}}</th>
+                        <th scope="col">{{#str}}selfie, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}check_selfie, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}check_signature, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}check_attestation, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}check_ultrasonic, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}check_location, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}check_capacity, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}rechecks, mod_presence{{/str}}</th>
+                        <th scope="col">{{#str}}result, mod_presence{{/str}}</th>
+                        <th scope="col">{{#str}}device, mod_presence{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr>
+                        <td>{{name}}<div class="small text-body-secondary">{{idnumber}}</div></td>
+                        <td>{{group}}</td>
+                        {{#marked}}
+                        <td>{{time}}</td>
+                        <td>
+                            <button type="button" class="btn p-0 border-0 d-flex gap-1 presence-selfie" data-name="{{name}}" data-time="{{time}}"
+                                    data-enrol="{{enrolurl}}" data-selfie="{{selfieurl}}"
+                                    aria-label="{{#str}}compareselfie, mod_presence, {{name}}{{/str}}">
+                                <img src="{{enrolurl}}" alt="">
+                                {{#selfieurl}}<img src="{{selfieurl}}" alt="">{{/selfieurl}}
+                                {{^selfieurl}}<span class="presence-noimg"></span>{{/selfieurl}}
+                            </button>
+                        </td>
+                        {{#checks}}
+                        <td class="text-center">
+                            {{#pass}}<span class="text-body-secondary" aria-hidden="true">&#10003;</span><span class="visually-hidden">{{#str}}verdict_pass, mod_presence{{/str}}</span>{{/pass}}
+                            {{#fail}}<span class="text-danger fw-semibold" aria-hidden="true">&#10007;</span><span class="visually-hidden">{{#str}}verdict_fail, mod_presence{{/str}}</span>{{/fail}}
+                            {{#pending}}<span class="text-body-secondary">{{#str}}verdict_pending, mod_presence{{/str}}</span>{{/pending}}
+                            {{#skip}}<span class="text-body-secondary" aria-hidden="true">&ndash;</span><span class="visually-hidden">{{#str}}verdict_skip, mod_presence{{/str}}</span>{{/skip}}
+                        </td>
+                        {{/checks}}
+                        <td class="text-center {{#recheckfail}}text-danger fw-semibold{{/recheckfail}}">{{rechecks}}</td>
+                        {{/marked}}
+                        {{^marked}}
+                        <td colspan="9" class="text-body-secondary">{{#str}}didnotmark, mod_presence{{/str}}</td>
+                        {{/marked}}
+                        <td class="{{resultclass}}">{{result}}</td>
+                        <td>{{#marked}}{{device}}{{#devicepending}}<div class="small text-danger">{{#str}}devicepending, mod_presence{{/str}}</div>{{/devicepending}}{{/marked}}</td>
+                    </tr>
+                    {{/rows}}
+                    {{^rows}}
+                    <tr><td colspan="13" class="text-center text-body-secondary py-4">{{empty}}</td></tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="small text-body-secondary mt-3">{{#str}}reportlegend, mod_presence{{/str}}</p>
+
+    <dialog class="presence-dialog" id="presence-compare">
+        <h3 class="h5" data-name></h3>
+        <div class="presence-compare">
+            <figure><img data-enrol alt=""><figcaption>{{#str}}enrolmentphoto, mod_presence{{/str}}</figcaption></figure>
+            <figure><img data-selfie alt=""><figcaption data-time></figcaption></figure>
+        </div>
+        <form method="dialog" class="text-end">
+            <button class="btn btn-outline-secondary">{{#str}}closebuttontitle{{/str}}</button>
+        </form>
+    </dialog>
+</div>
+{{#js}}
+require(['mod_presence/report'], function(report) {
+    report.init();
+});
+{{/js}}

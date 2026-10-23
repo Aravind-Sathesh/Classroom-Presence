@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+use mod_presence\local\report;
+
 $id = required_param('id', PARAM_INT);
 $cm = get_coursemodule_from_id('presence', $id, 0, false, MUST_EXIST);
 $course = get_course($cm->course);
@@ -37,5 +39,61 @@ $PAGE->set_url('/mod/presence/view.php', ['id' => $cm->id]);
 $PAGE->set_title(format_string($presence->name));
 $PAGE->set_heading(format_string($course->fullname));
 
+$timefmt = get_string('strftimetime24', 'langconfig');
+$groupname = fn(int $groupid): string => $groupid ? format_string(groups_get_group_name($groupid)) : '–';
+
 echo $OUTPUT->header();
+
+if (has_capability('mod/presence:managesessions', $context)) {
+    // ponytail: Start/End post here; the handler arrives with session_manager (PLAN-1 Task 7).
+    $midnight = usergetmidnight(time());
+    $sessions = $DB->get_records_select('presence_session', 'presenceid = ? AND slotstart >= ? AND slotstart < ?',
+        [$presence->id, $midnight, usergetmidnight($midnight + DAYSECS + 2 * HOURSECS)], 'slotstart');
+    $rows = [];
+    foreach ($sessions as $session) {
+        $action = false;
+        if ($session->status === 'scheduled' || $session->status === 'live') {
+            $start = $session->status === 'scheduled';
+            $action = [
+                'url' => $PAGE->url->out(false), 'sesskey' => sesskey(), 'sessionid' => $session->id,
+                'name' => $start ? 'start' : 'end', 'primary' => $start,
+                'label' => get_string($start ? 'startsession' : 'endsession', 'mod_presence'),
+            ];
+        }
+        $rows[] = [
+            'time' => userdate($session->slotstart, $timefmt) . '–' . userdate($session->slotend, $timefmt),
+            'group' => $groupname((int)$session->groupid),
+            'room' => format_string($DB->get_field('presence_room', 'name', ['id' => $session->roomid])),
+            'status' => get_string('status_' . $session->status, 'mod_presence'),
+            'live' => $session->status === 'live',
+            'action' => $action,
+        ];
+    }
+    echo $OUTPUT->render_from_template('mod_presence/view_teacher', ['sessions' => $rows]);
+}
+
+if (has_capability('mod/presence:mark', $context, null, false)) {
+    $sessions = report::student_sessions($presence, (int)$USER->id);
+    $rows = [];
+    foreach ($sessions as $session) {
+        if (!$session->markid) {
+            $result = $session->status === 'live' ? 'notmarked' : 'absent';
+        } else {
+            $result = $session->present === null ? 'provisional' : ($session->present ? 'present' : 'absent');
+        }
+        $rows[] = [
+            'date' => userdate($session->slotstart, '%a, %d %b %Y'),
+            'time' => userdate($session->slotstart, $timefmt),
+            'group' => $groupname((int)$session->groupid),
+            'result' => get_string('result_' . $result, 'mod_presence'),
+            'resultclass' => ['absent' => 'text-danger fw-semibold', 'provisional' => 'text-body-secondary',
+                'notmarked' => 'text-body-secondary'][$result] ?? '',
+        ];
+    }
+    [$present, $expected] = report::student_attendance($sessions);
+    $summary = $expected ? get_string('attendedsummary', 'mod_presence',
+        (object)['x' => $present, 'y' => $expected, 'percent' => (int)round(100 * $present / $expected)]) : '';
+    echo $OUTPUT->render_from_template('mod_presence/view_student', ['marks' => $rows, 'summary' => $summary]);
+}
+
 echo $OUTPUT->footer();

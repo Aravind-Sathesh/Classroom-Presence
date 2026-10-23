@@ -1,0 +1,71 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_presence/view_teacher
+
+    Today's sessions with Start and End buttons.
+
+    Example context (json):
+    {
+        "sessions": [{
+            "time": "09:00–09:50", "group": "L1", "room": "LT-1", "status": "Live", "live": true,
+            "action": {"url": "https://example.com/mod/presence/view.php?id=3", "sesskey": "abc",
+                       "name": "end", "sessionid": 5, "label": "End session", "primary": false}
+        }]
+    }
+}}
+<div class="presence">
+    <h3 class="h5 mb-3">{{#str}}todaysessions, mod_presence{{/str}}</h3>
+    <div class="card">
+        <div class="table-responsive">
+        <table class="table align-middle text-nowrap mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}time{{/str}}</th>
+                    <th scope="col">{{#str}}group{{/str}}</th>
+                    <th scope="col">{{#str}}room, mod_presence{{/str}}</th>
+                    <th scope="col">{{#str}}status{{/str}}</th>
+                    <th scope="col"><span class="visually-hidden">{{#str}}actions{{/str}}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#sessions}}
+                <tr>
+                    <td>{{time}}</td>
+                    <td>{{group}}</td>
+                    <td>{{room}}</td>
+                    <td class="{{#live}}text-danger fw-medium{{/live}}{{^live}}text-body-secondary{{/live}}">{{#live}}<span aria-hidden="true">&#9679; </span>{{/live}}{{status}}</td>
+                    <td class="text-end">
+                        {{#action}}
+                        <form method="post" action="{{url}}" class="d-inline">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="action" value="{{name}}">
+                            <input type="hidden" name="sessionid" value="{{sessionid}}">
+                            <button type="submit" class="btn btn-sm {{#primary}}btn-primary{{/primary}}{{^primary}}btn-outline-secondary{{/primary}}">{{label}}</button>
+                        </form>
+                        {{/action}}
+                    </td>
+                </tr>
+                {{/sessions}}
+                {{^sessions}}
+                <tr><td colspan="5" class="text-center text-body-secondary py-4">{{#str}}nosessionstoday, mod_presence{{/str}}</td></tr>
+                {{/sessions}}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>

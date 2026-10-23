@@ -90,3 +90,45 @@ function presence_delete_instance(int $id): bool {
     $DB->delete_records('presence', ['id' => $id]);
     return true;
 }
+
+/**
+ * Adds the attendance report to the activity's secondary navigation.
+ *
+ * @param settings_navigation $settings
+ * @param navigation_node $node the activity's node
+ */
+function presence_extend_settings_navigation(settings_navigation $settings, navigation_node $node): void {
+    $cm = $settings->get_page()->cm;
+    if ($cm && has_capability('mod/presence:viewreports', $cm->context)) {
+        $node->add(get_string('report', 'mod_presence'), new moodle_url('/mod/presence/report.php', ['id' => $cm->id]),
+            navigation_node::TYPE_SETTING, null, 'presencereport');
+    }
+}
+
+/**
+ * Serves selfies to people who can see the report.
+ *
+ * @param stdClass $course
+ * @param stdClass $cm
+ * @param context $context
+ * @param string $filearea
+ * @param array $args itemid (evidence id), then path and filename
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool false when the file is not found or not allowed
+ */
+function presence_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+    if ($context->contextlevel != CONTEXT_MODULE || $filearea !== 'selfie') {
+        return false;
+    }
+    require_login($course, false, $cm);
+    require_capability('mod/presence:viewreports', $context);
+    $itemid = (int)array_shift($args);
+    $filename = array_pop($args);
+    $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+    $file = get_file_storage()->get_file($context->id, 'mod_presence', 'selfie', $itemid, $filepath, $filename);
+    if (!$file || $file->is_directory()) {
+        return false;
+    }
+    send_stored_file($file, 0, 0, $forcedownload, $options);
+}

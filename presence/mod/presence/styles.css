@@ -1,0 +1,135 @@
+/* Presence pages use Bootstrap components; colours come from the theme so they follow its colour mode. */
+
+.presence .table {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Custom dropdown and date picker */
+.presence .presence-picker {
+    position: relative;
+}
+.presence .presence-trigger {
+    min-width: 160px;
+}
+.presence .presence-popover {
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+}
+.presence .presence-menu {
+    max-height: 280px;
+    overflow-y: auto;
+    outline: none;
+}
+.presence .presence-menu .dropdown-item {
+    position: relative;
+    padding-left: 1.75rem;
+    cursor: pointer;
+}
+.presence .presence-menu .dropdown-item.presence-active {
+    background-color: var(--bs-dropdown-link-hover-bg);
+    color: var(--bs-dropdown-link-hover-color);
+}
+.presence .presence-menu .dropdown-item[aria-selected="true"]::before {
+    content: "\2713";
+    position: absolute;
+    left: .625rem;
+    color: var(--bs-secondary-color);
+}
+.presence .presence-cal {
+    width: 272px;
+}
+.presence .presence-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+.presence .presence-dow {
+    padding: .25rem 0;
+    text-align: center;
+    font-size: .6875rem;
+    color: var(--bs-secondary-color);
+}
+.presence .presence-day {
+    position: relative;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--bs-border-radius-sm);
+    background: none;
+    color: var(--bs-body-color);
+    font-size: .875rem;
+}
+.presence .presence-day:hover {
+    background-color: var(--bs-tertiary-bg);
+}
+.presence .presence-day.presence-out {
+    color: var(--bs-secondary-color);
+    opacity: .6;
+}
+.presence .presence-day.presence-today {
+    box-shadow: inset 0 0 0 1px var(--bs-border-color);
+}
+.presence .presence-day.presence-has::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.presence .presence-day[aria-pressed="true"] {
+    background-color: var(--bs-primary);
+    color: #fff;
+}
+
+/* Summary, selfies and the comparison dialog */
+.presence .presence-summary b {
+    font-weight: 600;
+}
+.presence .presence-bar {
+    width: 120px;
+    height: 4px;
+}
+.presence .presence-selfie img,
+.presence .presence-selfie .presence-noimg {
+    width: 32px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: var(--bs-border-radius-sm);
+    background-color: var(--bs-tertiary-bg);
+}
+.presence dialog.presence-dialog {
+    padding: 1.25rem;
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    max-width: calc(100vw - 2rem);
+}
+.presence dialog.presence-dialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+.presence .presence-compare {
+    display: flex;
+    gap: 1rem;
+    margin: .75rem 0 1rem;
+}
+.presence .presence-compare figure {
+    margin: 0;
+}
+.presence .presence-compare img {
+    width: 160px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+}
+.presence .presence-compare figcaption {
+    margin-top: .375rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
