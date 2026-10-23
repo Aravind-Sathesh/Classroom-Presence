@@ -1,0 +1,12 @@
+#!/bin/sh
+# Rebuilds the PHPUnit site when the plugin version changed, then runs tests.
+# Usage: dev/test [path-or-phpunit-args...]   (default: all mod_presence tests)
+set -e
+DIR="$(cd "$(dirname "$0")" && pwd)"
+"$DIR/mdc" exec -T webserver php public/admin/tool/phpunit/cli/init.php >/dev/null \
+  || { "$DIR/mdc" exec -T webserver php public/admin/tool/phpunit/cli/util.php --drop >/dev/null \
+       && "$DIR/mdc" exec -T webserver php public/admin/tool/phpunit/cli/init.php >/dev/null; }
+[ $# -eq 0 ] && set -- --testsuite mod_presence_testsuite
+# Plugin code lives under public/ since Moodle 5.1; accept paths with or without it.
+for arg; do case "$arg" in mod/*) arg="public/$arg" ;; esac; set -- "$@" "$arg"; shift; done
+exec "$DIR/mdc" exec -T webserver vendor/bin/phpunit "$@"

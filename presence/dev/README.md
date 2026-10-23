@@ -1,0 +1,21 @@
+# Dev environment
+
+Needs Docker, plus a Moodle 5.3 checkout and moodle-docker side by side in `~/moodle-dev`
+(set `MOODLE_DEV` to use another folder). See Task 1 of PLAN-1-plugin-core.md for the
+one-time clone.
+
+```bash
+chmod +x dev/mdc dev/test dev/behat
+dev/mdc up -d                                   # start Postgres, web server, Selenium
+dev/mdc exec webserver php admin/cli/install_database.php --agree-license \
+  --fullname="Moodle | BITS Hyderabad" --shortname="Moodle | BITS Hyderabad" --adminpass=test --adminemail=admin@example.com
+dev/test                                        # all PHPUnit tests
+dev/test mod/presence/tests/timetable_test.php  # one file
+dev/behat                                       # Behat features tagged @mod_presence
+dev/mdc exec webserver php admin/cli/upgrade.php --non-interactive   # after a version bump
+dev/mdc down
+dev/build-js                                    # rebuild amd/build (needs `nvm use 22`, `npm ci` in moodle/)
+dev/mdc exec webserver php admin/cli/purge_caches.php   # after changing styles, templates or strings
+```
+
+The dev site is at http://localhost:8000 (admin / test).

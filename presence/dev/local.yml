@@ -1,0 +1,5 @@
+services:
+  webserver:
+    volumes:
+      - "${PRESENCE_DIR}/mod/presence:/var/www/html/public/mod/presence"
+      - "${PRESENCE_DIR}/dev/apache.conf:/etc/apache2/sites-enabled/000-default.conf"

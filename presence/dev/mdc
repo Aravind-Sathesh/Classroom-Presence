@@ -1,0 +1,12 @@
+#!/bin/sh
+# moodle-docker-compose with this plugin mounted at mod/presence.
+# MOODLE_DEV is the folder that holds moodle/ and moodle-docker/.
+set -e
+: "${MOODLE_DEV:=$HOME/moodle-dev}"
+PRESENCE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+export PRESENCE_DIR
+export MOODLE_DOCKER_WWWROOT="$MOODLE_DEV/moodle"
+export MOODLE_DOCKER_DB="${MOODLE_DOCKER_DB:-pgsql}"
+export MOODLE_DOCKER_PHP_VERSION="${MOODLE_DOCKER_PHP_VERSION:-8.3}"
+cp "$PRESENCE_DIR/dev/local.yml" "$MOODLE_DEV/moodle-docker/local.yml"
+exec "$MOODLE_DEV/moodle-docker/bin/moodle-docker-compose" "$@"

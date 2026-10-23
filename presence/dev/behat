@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rebuilds the Behat site if needed and runs the mod_presence features.
+set -e
+DIR="$(cd "$(dirname "$0")" && pwd)"
+"$DIR/mdc" exec -T -u www-data webserver php public/admin/tool/behat/cli/init.php >/dev/null
+exec "$DIR/mdc" exec -T -u www-data webserver php public/admin/tool/behat/cli/run.php --tags=@mod_presence "$@"

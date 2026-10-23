@@ -1,0 +1,18 @@
+#!/bin/sh
+# Builds mod/presence/amd/build with Moodle's grunt. Grunt ignores symlinked plugins, so this
+# builds from a temporary copy inside the Moodle checkout.
+# Needs Node 22 (nvm use 22) and `npm ci` once in $MOODLE_DEV/moodle.
+#
+# The copy goes into the folder the web container bind-mounts the plugin over. Only its
+# contents are touched: deleting the folder itself breaks the mount until a restart.
+set -e
+: "${MOODLE_DEV:=$HOME/moodle-dev}"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+TMP="$MOODLE_DEV/moodle/public/mod/presence"
+mkdir -p "$TMP"
+find "$TMP" -mindepth 1 -delete
+cp -R "$DIR/mod/presence/." "$TMP/"
+(cd "$TMP" && npx grunt amd)
+rm -rf "$DIR/mod/presence/amd/build"
+cp -R "$TMP/amd/build" "$DIR/mod/presence/amd/build"
+find "$TMP" -mindepth 1 -delete
