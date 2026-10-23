@@ -14,8 +14,11 @@ dev/test mod/presence/tests/timetable_test.php  # one file
 dev/behat                                       # Behat features tagged @mod_presence
 dev/mdc exec webserver php admin/cli/upgrade.php --non-interactive   # after a version bump
 dev/mdc down
+dev/mdc exec -T webserver php < dev/seed.php     # demo course, students and a week of sessions
+dev/mdc exec -T -e STUDENT_EMAIL=... -e TEACHER_EMAIL=... webserver php < dev/google-login.php   # Google sign-in
 dev/build-js                                    # rebuild amd/build (needs `nvm use 22`, `npm ci` in moodle/)
 dev/mdc exec webserver php admin/cli/purge_caches.php   # after changing styles, templates or strings
 ```
 
-The dev site is at http://localhost:8000 (admin / test).
+The dev site is at http://localhost:8000. Logins: admin / test, and after seeding
+teacher / Teacher1! and student / Student1! (or Google, see dev/google-login.php).
