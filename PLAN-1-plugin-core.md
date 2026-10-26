@@ -2028,7 +2028,7 @@ null while any check point is pending. Any pending check point leaves the sessio
 `matching`. Otherwise the session is `closed`: grades and completion update, and
 `session_closed` fires the first time it closes.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `mod/presence/tests/scorer_test.php`:
 
@@ -2170,12 +2170,12 @@ final class scorer_test extends \advanced_testcase {
 }
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `dev/test mod/presence/tests/scorer_test.php`
 Expected: FAIL with `Interface "mod_presence\local\check\check" not found`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 `mod/presence/classes/local/check/check.php`:
 
@@ -2439,12 +2439,12 @@ Add these strings:
 $string['eventsessionclosed'] = 'Session closed';
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `dev/test mod/presence/tests/scorer_test.php`
 Expected: PASS (5 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mod/presence

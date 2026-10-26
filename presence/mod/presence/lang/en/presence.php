@@ -42,7 +42,9 @@ $string['didnotmark'] = 'Did not mark';
 $string['downloadcsv'] = 'Download CSV';
 $string['endsession'] = 'End session';
 $string['enrolmentphoto'] = 'Enrolment photo';
+$string['eventsessionclosed'] = 'Session closed';
 $string['facechecks'] = 'Face checks';
+
 $string['filter_all'] = 'All students';
 $string['filter_review'] = 'Needs review';
 $string['marked'] = 'Marked';
