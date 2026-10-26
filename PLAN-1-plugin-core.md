@@ -1491,7 +1491,7 @@ git commit -m "feat(presence): timetable import page and site settings"
   `signature::verify(string $spki, string $data, string $signature): bool`. Both take base64
   DER. Neither throws: malformed input returns false.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `mod/presence/tests/signature_test.php`:
 
@@ -1536,12 +1536,12 @@ final class signature_test extends \advanced_testcase {
 }
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `dev/test mod/presence/tests/signature_test.php`
 Expected: FAIL with `Class "mod_presence\local\signature" not found`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 `mod/presence/classes/local/signature.php`:
 
@@ -1596,12 +1596,12 @@ final class signature {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `dev/test mod/presence/tests/signature_test.php`
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mod/presence
