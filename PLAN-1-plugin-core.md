@@ -1324,7 +1324,7 @@ git commit -m "feat(presence): timetable import with weekly expansion and calend
   `mod_presence/retentiondays` (int, default 180). Produces the admin category
   `modpresencefolder` and the admin external page `mod_presence_timetable`.
 
-- [ ] **Step 1: Write the failing Behat test**
+- [x] **Step 1: Write the failing Behat test**
 
 `mod/presence/tests/fixtures/timetable.csv`:
 
@@ -1364,12 +1364,12 @@ Feature: Import the semester timetable
     Then I should see "Created 3, updated 0, skipped 0"
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `dev/behat --name="Admin imports a timetable"`
 Expected: FAIL. The navigation step can't find "Presence > Import timetable".
 
-- [ ] **Step 3: Write the settings, form and page**
+- [x] **Step 3: Write the settings, form and page**
 
 `mod/presence/settings.php`:
 
@@ -1462,7 +1462,7 @@ $string['timetableimport'] = 'Import timetable';
 $string['timetableresult'] = 'Created {$a->created}, updated {$a->updated}, skipped {$a->skipped} (already started).';
 ```
 
-- [ ] **Step 4: Run the Behat test and the unit tests**
+- [x] **Step 4: Run the Behat test and the unit tests**
 
 Run: `dev/behat --name="Admin imports a timetable"`
 Expected: PASS (1 scenario).
@@ -1470,7 +1470,7 @@ Expected: PASS (1 scenario).
 Run: `dev/test`
 Expected: PASS (all tests so far).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mod/presence
