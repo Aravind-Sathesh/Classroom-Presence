@@ -32,7 +32,7 @@ defined('MOODLE_INTERNAL') || die();
  */
 function presence_supports(string $feature) {
     return match ($feature) {
-        FEATURE_MOD_INTRO, FEATURE_SHOW_DESCRIPTION => true,
+        FEATURE_MOD_INTRO, FEATURE_SHOW_DESCRIPTION, FEATURE_GRADE_HAS_GRADE, FEATURE_COMPLETION_HAS_RULES => true,
         FEATURE_MOD_PURPOSE => MOD_PURPOSE_OTHER,
         default => null,
     };
@@ -49,6 +49,7 @@ function presence_add_instance(stdClass $data, $mform = null): int {
     global $DB;
     $data->timemodified = time();
     $data->id = $DB->insert_record('presence', $data);
+    presence_grade_item_update($data);
     return $data->id;
 }
 
@@ -64,6 +65,7 @@ function presence_update_instance(stdClass $data, $mform = null): bool {
     $data->id = $data->instance;
     $data->timemodified = time();
     $DB->update_record('presence', $data);
+    presence_grade_item_update($data);
     return true;
 }
 
@@ -75,9 +77,10 @@ function presence_update_instance(stdClass $data, $mform = null): bool {
  */
 function presence_delete_instance(int $id): bool {
     global $DB;
-    if (!$DB->record_exists('presence', ['id' => $id])) {
+    if (!$presence = $DB->get_record('presence', ['id' => $id])) {
         return false;
     }
+    presence_grade_item_delete($presence);
     $sessionids = $DB->get_fieldset_select('presence_session', 'id', 'presenceid = ?', [$id]);
     if ($sessionids) {
         [$in, $params] = $DB->get_in_or_equal($sessionids);
@@ -131,4 +134,79 @@ function presence_pluginfile($course, $cm, $context, $filearea, $args, $forcedow
         return false;
     }
     send_stored_file($file, 0, 0, $forcedownload, $options);
+}
+
+/**
+ * Creates or updates the grade item, and optionally writes grades.
+ *
+ * @param stdClass $presence instance record (form data during add/update)
+ * @param array|string|null $grades grade objects, 'reset', or null
+ * @return int GRADE_UPDATE_xx
+ */
+function presence_grade_item_update(stdClass $presence, $grades = null): int {
+    global $CFG;
+    require_once($CFG->libdir . '/gradelib.php');
+    $params = ['itemname' => $presence->name];
+    if (isset($presence->cmidnumber)) {
+        $params['idnumber'] = $presence->cmidnumber;
+    }
+    if ($presence->grade > 0) {
+        $params['gradetype'] = GRADE_TYPE_VALUE;
+        $params['grademax'] = $presence->grade;
+        $params['grademin'] = 0;
+    } else {
+        $params['gradetype'] = GRADE_TYPE_NONE;
+    }
+    if ($grades === 'reset') {
+        $params['reset'] = true;
+        $grades = null;
+    }
+    return grade_update('mod/presence', $presence->course, 'mod', 'presence', $presence->id, 0, $grades, $params);
+}
+
+/**
+ * Recomputes attendance grades.
+ *
+ * @param stdClass $presence instance record
+ * @param int $userid 0 for every student
+ * @param bool $nullifnone unused, kept for the core callback signature
+ */
+function presence_update_grades(stdClass $presence, int $userid = 0, bool $nullifnone = true): void {
+    presence_grade_item_update($presence, \mod_presence\local\grades::compute($presence, $userid));
+}
+
+/**
+ * Deletes the grade item.
+ *
+ * @param stdClass $presence instance record
+ * @return int GRADE_UPDATE_xx
+ */
+function presence_grade_item_delete(stdClass $presence): int {
+    global $CFG;
+    require_once($CFG->libdir . '/gradelib.php');
+    return grade_update('mod/presence', $presence->course, 'mod', 'presence', $presence->id, 0, null, ['deleted' => 1]);
+}
+
+/**
+ * Course module info, including the completion rule value for custom_completion.
+ *
+ * @param stdClass $coursemodule
+ * @return cached_cm_info|false
+ */
+function presence_get_coursemodule_info($coursemodule) {
+    global $DB;
+    $presence = $DB->get_record('presence', ['id' => $coursemodule->instance],
+        'id, name, intro, introformat, completionattended');
+    if (!$presence) {
+        return false;
+    }
+    $info = new cached_cm_info();
+    $info->name = $presence->name;
+    if ($coursemodule->showdescription) {
+        $info->content = format_module_intro('presence', $presence, $coursemodule->id, false);
+    }
+    if ($coursemodule->completion == COMPLETION_TRACKING_AUTOMATIC) {
+        $info->customdata['customcompletionrules']['completionattended'] = $presence->completionattended;
+    }
+    return $info;
 }

@@ -38,7 +38,48 @@ class mod_presence_mod_form extends moodleform_mod {
         $mform->addRule('name', null, 'required', null, 'client');
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
         $this->standard_intro_elements();
+        $this->standard_grading_coursemodule_elements();
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
+    }
+
+    public function add_completion_rules() {
+        $mform = $this->_form;
+        $suffix = $this->get_suffix();
+        $group = [
+            $mform->createElement('checkbox', 'completionattendedenabled' . $suffix, '',
+                get_string('completionattended', 'mod_presence')),
+            $mform->createElement('text', 'completionattended' . $suffix, '', ['size' => 3]),
+        ];
+        $mform->setType('completionattended' . $suffix, PARAM_INT);
+        $mform->addGroup($group, 'completionattendedgroup' . $suffix,
+            get_string('completionattendedgroup', 'mod_presence'), ' ', false);
+        $mform->disabledIf('completionattended' . $suffix, 'completionattendedenabled' . $suffix, 'notchecked');
+        return ['completionattendedgroup' . $suffix];
+    }
+
+    public function completion_rule_enabled($data) {
+        $suffix = $this->get_suffix();
+        return !empty($data['completionattendedenabled' . $suffix]) && $data['completionattended' . $suffix] > 0;
+    }
+
+    public function data_preprocessing(&$defaultvalues) {
+        parent::data_preprocessing($defaultvalues);
+        $suffix = $this->get_suffix();
+        $defaultvalues['completionattendedenabled' . $suffix] = !empty($defaultvalues['completionattended' . $suffix]) ? 1 : 0;
+        if (empty($defaultvalues['completionattended' . $suffix])) {
+            $defaultvalues['completionattended' . $suffix] = 70;
+        }
+    }
+
+    public function data_postprocessing($data) {
+        parent::data_postprocessing($data);
+        $suffix = $this->get_suffix();
+        if (!empty($data->completionunlocked)) {
+            $auto = !empty($data->{'completion' . $suffix}) && $data->{'completion' . $suffix} == COMPLETION_TRACKING_AUTOMATIC;
+            if (empty($data->{'completionattendedenabled' . $suffix}) || !$auto) {
+                $data->{'completionattended' . $suffix} = 0;
+            }
+        }
     }
 }

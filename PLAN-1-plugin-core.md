@@ -1634,7 +1634,7 @@ belongs to, plus closed ungrouped sessions. The numerator is the student's prese
 any closed session of the instance, capped at the denominator. So attending another
 section's lecture counts, and nobody goes over 100%.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `mod/presence/tests/grades_test.php`:
 
@@ -1720,12 +1720,12 @@ final class grades_test extends \advanced_testcase {
 }
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `dev/test mod/presence/tests/grades_test.php`
 Expected: FAIL with `Class "mod_presence\local\grades" not found`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 `mod/presence/classes/local/grades.php`:
 
@@ -1981,7 +1981,7 @@ $string['completionattendedgroup'] = 'Require attendance';
 $string['completiondetail:attended'] = 'Attend at least {$a}% of lectures';
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `dev/test mod/presence/tests/grades_test.php`
 Expected: PASS (3 tests).
@@ -1989,7 +1989,7 @@ Expected: PASS (3 tests).
 Run: `dev/test`
 Expected: PASS (all).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mod/presence
