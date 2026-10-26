@@ -20,5 +20,11 @@ dev/build-js                                    # rebuild amd/build (needs `nvm 
 dev/mdc exec webserver php admin/cli/purge_caches.php   # after changing styles, templates or strings
 ```
 
+`dev/local.yml` is shared (Mac/Linux/Windows): it only mounts this plugin and Apache config
+onto Moodle from `~/moodle-dev`. Do not commit machine-specific compose overrides.
+
+**Windows:** optional local-only speed helpers (`mdc.ps1`, `local.windows.yml`, Docker volume)
+are gitignored — they stay on the Windows machine and are not part of the shared repo.
+
 The dev site is at http://localhost:8000. Logins: admin / test, and after seeding
 teacher / Teacher1! and student / Student1! (or Google, see dev/google-login.php).

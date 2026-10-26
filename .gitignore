@@ -1,1 +1,11 @@
 .DS_Store
+**/.DS_Store
+
+# Local Moodle checkouts / Docker noise (never commit)
+moodle-dev/
+**/moodle-docker/local.yml
+
+# Editor / OS
+.idea/
+*.swp
+*~

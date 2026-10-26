@@ -1,0 +1,7 @@
+# Windows-only local speed setup — keep on this machine, do not commit
+mdc.ps1
+sync-moodle-volume.ps1
+local.windows.yml
+moodle-docker-mirror/
+moodle-stub/
+.moodle-www.tar
