@@ -2478,7 +2478,7 @@ git commit -m "feat(presence): pluggable checks and session scoring"
 - Produces: the event `\mod_presence\event\session_started` and the scheduled task
   `\mod_presence\task\close_sessions`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `mod/presence/tests/session_manager_test.php`:
 
@@ -2612,12 +2612,12 @@ final class session_manager_test extends \advanced_testcase {
 }
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `dev/test mod/presence/tests/session_manager_test.php`
 Expected: FAIL with `Class "mod_presence\local\session_manager" not found`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 `mod/presence/classes/local/session_manager.php`:
 
@@ -2852,7 +2852,7 @@ $string['sessionoutsidewindow'] = 'A session can be started from 10 minutes befo
 $string['taskclosesessions'] = 'Close overdue Presence sessions';
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `dev/test mod/presence/tests/session_manager_test.php`
 Expected: PASS (7 tests).
@@ -2860,7 +2860,7 @@ Expected: PASS (7 tests).
 Run: `dev/test`
 Expected: PASS (all).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mod/presence
