@@ -79,6 +79,7 @@ $string['room'] = 'Room';
 $string['selfie'] = 'Selfie';
 $string['selfieat'] = 'Selfie at {$a}';
 $string['session'] = 'Session';
+$string['sessionevent'] = '{$a} lecture';
 $string['startsession'] = 'Start session';
 $string['status_closed'] = 'Closed';
 $string['status_live'] = 'Live';
