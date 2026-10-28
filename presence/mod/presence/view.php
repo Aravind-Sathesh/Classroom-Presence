@@ -25,8 +25,10 @@
 require('../../config.php');
 
 use mod_presence\local\report;
+use mod_presence\local\session_manager;
 
 $id = required_param('id', PARAM_INT);
+$action = optional_param('action', '', PARAM_ALPHA);
 $cm = get_coursemodule_from_id('presence', $id, 0, false, MUST_EXIST);
 $course = get_course($cm->course);
 $presence = $DB->get_record('presence', ['id' => $cm->instance], '*', MUST_EXIST);
@@ -38,6 +40,24 @@ require_capability('mod/presence:view', $context);
 $PAGE->set_url('/mod/presence/view.php', ['id' => $cm->id]);
 $PAGE->set_title(format_string($presence->name));
 $PAGE->set_heading(format_string($course->fullname));
+$PAGE->add_body_class('limitedwidth');
+
+if ($action === 'start' || $action === 'end') {
+    require_sesskey();
+    require_capability('mod/presence:managesessions', $context);
+    $sessionid = required_param('sessionid', PARAM_INT);
+    $DB->get_record('presence_session', ['id' => $sessionid, 'presenceid' => $presence->id], 'id', MUST_EXIST);
+    try {
+        if ($action === 'start') {
+            session_manager::start($sessionid, (int)$USER->id, time());
+        } else {
+            session_manager::end($sessionid, (int)$USER->id, time());
+        }
+    } catch (moodle_exception $e) {
+        redirect($PAGE->url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+    }
+    redirect($PAGE->url);
+}
 
 $timefmt = get_string('strftimetime24', 'langconfig');
 $groupname = fn(int $groupid): string => $groupid ? format_string(groups_get_group_name($groupid)) : '–';
@@ -45,16 +65,15 @@ $groupname = fn(int $groupid): string => $groupid ? format_string(groups_get_gro
 echo $OUTPUT->header();
 
 if (has_capability('mod/presence:managesessions', $context)) {
-    // ponytail: Start/End post here; the handler arrives with session_manager (PLAN-1 Task 7).
     $midnight = usergetmidnight(time());
     $sessions = $DB->get_records_select('presence_session', 'presenceid = ? AND slotstart >= ? AND slotstart < ?',
         [$presence->id, $midnight, usergetmidnight($midnight + DAYSECS + 2 * HOURSECS)], 'slotstart');
     $rows = [];
     foreach ($sessions as $session) {
-        $action = false;
+        $button = false;
         if ($session->status === 'scheduled' || $session->status === 'live') {
             $start = $session->status === 'scheduled';
-            $action = [
+            $button = [
                 'url' => $PAGE->url->out(false), 'sesskey' => sesskey(), 'sessionid' => $session->id,
                 'name' => $start ? 'start' : 'end', 'primary' => $start,
                 'label' => get_string($start ? 'startsession' : 'endsession', 'mod_presence'),
@@ -66,7 +85,9 @@ if (has_capability('mod/presence:managesessions', $context)) {
             'room' => format_string($DB->get_field('presence_room', 'name', ['id' => $session->roomid])),
             'status' => get_string('status_' . $session->status, 'mod_presence'),
             'live' => $session->status === 'live',
-            'action' => $action,
+            'action' => $button,
+            'qrurl' => $session->status === 'live'
+                ? (new moodle_url('/mod/presence/qr.php', ['sessionid' => $session->id]))->out(false) : '',
         ];
     }
     echo $OUTPUT->render_from_template('mod_presence/view_teacher', ['sessions' => $rows]);
