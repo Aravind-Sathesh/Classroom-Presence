@@ -31,6 +31,9 @@ final class signature_check implements check {
     }
 
     public function evaluate(\stdClass $evidence, \stdClass $device, \stdClass $session): string {
+        if ($evidence->sigkind === 'qr') {
+            return self::SKIP; // Marks from the website have no device key.
+        }
         $key = $evidence->sigkind === 'bio' ? $device->pubkeybio : $device->pubkeybg;
         return signature::verify($key, $evidence->payload, $evidence->signature) ? self::PASS : self::FAIL;
     }

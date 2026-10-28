@@ -73,7 +73,10 @@ final class scorer {
                 $evidence = $checkpoint->evidenceid
                     ? $DB->get_record('presence_evidence', ['id' => $checkpoint->evidenceid]) : false;
                 if ($evidence) {
-                    $device = $DB->get_record('presence_device', ['id' => $evidence->deviceid], '*', MUST_EXIST);
+                    // Marks from the website's QR code have no bound device.
+                    $device = $evidence->deviceid
+                        ? $DB->get_record('presence_device', ['id' => $evidence->deviceid], '*', MUST_EXIST)
+                        : (object)['id' => 0];
                     $verdicts = self::evaluate_evidence($evidence, $device, $session);
                     $DB->set_field('presence_evidence', 'verdicts', json_encode($verdicts), ['id' => $evidence->id]);
                     $result = self::combine($verdicts);

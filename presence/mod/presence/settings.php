@@ -35,6 +35,10 @@ if ($ADMIN->fulltree) {
         get_string('threshold', 'mod_presence'), get_string('threshold_desc', 'mod_presence'), 70, PARAM_INT));
     $settings->add(new admin_setting_configtext('mod_presence/retentiondays',
         get_string('retentiondays', 'mod_presence'), get_string('retentiondays_desc', 'mod_presence'), 180, PARAM_INT));
+    $settings->add(new admin_setting_configtext('mod_presence/qrmaxgap',
+        get_string('qrmaxgap', 'mod_presence'), get_string('qrmaxgap_desc', 'mod_presence'), 20, PARAM_INT));
+    $settings->add(new admin_setting_configtext('mod_presence/qrradius',
+        get_string('qrradius', 'mod_presence'), get_string('qrradius_desc', 'mod_presence'), 100, PARAM_INT));
 }
 $ADMIN->add('modpresencefolder', $settings);
 $ADMIN->add('modpresencefolder', new admin_externalpage('mod_presence_timetable',

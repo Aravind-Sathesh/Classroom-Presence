@@ -29,7 +29,7 @@ final class registry {
      * @return check[]
      */
     public static function enabled(): array {
-        $checks = self::$override ?? [new signature_check()];
+        $checks = self::$override ?? [new signature_check(), new qr_check(), new proximity_check()];
         return array_values(array_filter($checks, fn(check $check) => $check->enabled()));
     }
 
