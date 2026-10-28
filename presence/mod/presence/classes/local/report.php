@@ -29,7 +29,7 @@ namespace mod_presence\local;
  */
 final class report {
     /** Verdict keys shown as report columns, in order. Capacity comes from flags, not verdicts. */
-    public const CHECKS = ['selfie', 'signature', 'attestation', 'ultrasonic', 'location', 'capacity'];
+    public const CHECKS = ['selfie', 'signature', 'attestation', 'ultrasonic', 'qr', 'location', 'capacity'];
 
     /**
      * Sessions that have started and whose slot begins in [$from, $to).
@@ -73,6 +73,7 @@ final class report {
      * One row per student expected in the session or who marked into it.
      *
      * Each row: user, groups (names), mark (or null), verdicts (CHECKS key => pass|fail|skip|pending),
+     * qr (the QR code's gap and proximity from the mark's payload, or null for app marks),
      * rechecks [passed, total], device (or null), selfie (stored_file or null), review (bool),
      * result (present|absent|provisional|notmarked).
      *
@@ -95,7 +96,7 @@ final class report {
             }
         }
         $evidenceids = array_filter(array_map(fn($c) => (int)$c->evidenceid, $markchecks));
-        $verdicts = $evidenceids ? $DB->get_records_list('presence_evidence', 'id', $evidenceids, '', 'id, verdicts') : [];
+        $verdicts = $evidenceids ? $DB->get_records_list('presence_evidence', 'id', $evidenceids, '', 'id, verdicts, payload') : [];
         $deviceids = array_filter(array_map(fn($m) => (int)$m->deviceid, $marks));
         $devices = $deviceids ? $DB->get_records_list('presence_device', 'id', $deviceids, '', 'id, platform, model, status') : [];
         $flags = [];
@@ -126,8 +127,11 @@ final class report {
             ];
             if ($mark) {
                 $check = $markchecks[$user->id] ?? null;
-                $stored = $check && isset($verdicts[$check->evidenceid])
-                    ? (array)json_decode((string)$verdicts[$check->evidenceid]->verdicts, true) : [];
+                $evidence = $check ? ($verdicts[$check->evidenceid] ?? null) : null;
+                $stored = $evidence ? (array)json_decode((string)$evidence->verdicts, true) : [];
+                $payload = $evidence ? json_decode($evidence->payload) : null;
+                $row['qr'] = isset($payload->qr) ? ['gap' => (int)$payload->qr->gap,
+                    'proximity' => $payload->proximity ?? null] : null;
                 $row['verdicts'] = [];
                 foreach (self::CHECKS as $key) {
                     $row['verdicts'][$key] = $key === 'capacity'

@@ -38,7 +38,7 @@
         "rows": [{
             "name": "Ananya Iyer", "idnumber": "2023A3PS0101", "group": "L1",
             "marked": {"time": "09:03", "enrolurl": "https://example.com/u.png", "selfieurl": "",
-                       "checks": [{"pass": true}], "rechecks": "3/3", "recheckfail": false,
+                       "checks": [{"pass": true, "note": "6 secs", "notebad": false}], "rechecks": "3/3", "recheckfail": false,
                        "device": "Google Pixel 8", "devicepending": false},
             "result": "Present", "resultclass": ""
         }]
@@ -86,6 +86,7 @@
                         <th scope="col" class="text-center">{{#str}}check_signature, mod_presence{{/str}}</th>
                         <th scope="col" class="text-center">{{#str}}check_attestation, mod_presence{{/str}}</th>
                         <th scope="col" class="text-center">{{#str}}check_ultrasonic, mod_presence{{/str}}</th>
+                        <th scope="col" class="text-center">{{#str}}check_qr, mod_presence{{/str}}</th>
                         <th scope="col" class="text-center">{{#str}}check_location, mod_presence{{/str}}</th>
                         <th scope="col" class="text-center">{{#str}}check_capacity, mod_presence{{/str}}</th>
                         <th scope="col" class="text-center">{{#str}}rechecks, mod_presence{{/str}}</th>
@@ -115,19 +116,20 @@
                             {{#fail}}<span class="text-danger fw-semibold" aria-hidden="true">&#10007;</span><span class="visually-hidden">{{#str}}verdict_fail, mod_presence{{/str}}</span>{{/fail}}
                             {{#pending}}<span class="text-body-secondary">{{#str}}verdict_pending, mod_presence{{/str}}</span>{{/pending}}
                             {{#skip}}<span class="text-body-secondary" aria-hidden="true">&ndash;</span><span class="visually-hidden">{{#str}}verdict_skip, mod_presence{{/str}}</span>{{/skip}}
+                            {{#note}}<div class="small {{#notebad}}text-danger fw-semibold{{/notebad}}{{^notebad}}text-body-secondary{{/notebad}}">{{note}}</div>{{/note}}
                         </td>
                         {{/checks}}
                         <td class="text-center {{#recheckfail}}text-danger fw-semibold{{/recheckfail}}">{{rechecks}}</td>
                         {{/marked}}
                         {{^marked}}
-                        <td colspan="9" class="text-body-secondary">{{#str}}didnotmark, mod_presence{{/str}}</td>
+                        <td colspan="10" class="text-body-secondary">{{#str}}didnotmark, mod_presence{{/str}}</td>
                         {{/marked}}
                         <td class="{{resultclass}}">{{result}}</td>
                         <td>{{#marked}}{{device}}{{#devicepending}}<div class="small text-danger">{{#str}}devicepending, mod_presence{{/str}}</div>{{/devicepending}}{{/marked}}</td>
                     </tr>
                     {{/rows}}
                     {{^rows}}
-                    <tr><td colspan="13" class="text-center text-body-secondary py-4">{{empty}}</td></tr>
+                    <tr><td colspan="14" class="text-center text-body-secondary py-4">{{empty}}</td></tr>
                     {{/rows}}
                 </tbody>
             </table>

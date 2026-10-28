@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+use mod_presence\local\check\proximity_check;
+use mod_presence\local\qr;
 use mod_presence\local\report;
 
 $id = required_param('id', PARAM_INT);
@@ -77,6 +79,19 @@ $sessionlabel = function(stdClass $s) use ($DB, $timefmt): string {
 $rows = $session ? report::rows($session, $presence, $context) : [];
 $verdictwords = fn(string $v): string => get_string('verdict_' . $v, 'mod_presence');
 $resultwords = fn(string $r): string => get_string('result_' . $r, 'mod_presence');
+// Under the QR and location verdicts: seconds from the code appearing to the link opening, and
+// metres from the classroom screen. [text, whether it needs the teacher's attention].
+$notes = function(array $row): array {
+    if (!$row['qr']) {
+        return [];
+    }
+    $notes = ['qr' => [get_string('numseconds', 'core', $row['qr']['gap']), $row['qr']['gap'] > qr::max_gap()]];
+    if ($p = $row['qr']['proximity']) {
+        $notes['location'] = [get_string('qrdistance', 'mod_presence', $p),
+            $p->distance_m > proximity_check::radius() + $p->acc_m];
+    }
+    return $notes;
+};
 
 if ($download !== '' && $session) {
     $columns = [get_string('student', 'mod_presence'), get_string('idnumber'), get_string('group'),
@@ -91,8 +106,9 @@ if ($download !== '' && $session) {
         $line = [fullname($row['user']), $row['user']->idnumber, implode(', ', $row['groups'])];
         if ($row['mark']) {
             $line[] = userdate($row['mark']->provisionalat, $timefmt);
-            foreach ($row['verdicts'] as $v) {
-                $line[] = $verdictwords($v);
+            $rownotes = $notes($row);
+            foreach ($row['verdicts'] as $key => $v) {
+                $line[] = $verdictwords($v) . (isset($rownotes[$key]) ? ' (' . $rownotes[$key][0] . ')' : '');
             }
             $line[] = implode('/', $row['rechecks']);
         } else {
@@ -129,10 +145,12 @@ foreach ($rows as $row) {
             'enrolurl' => $picture->get_url($PAGE)->out(false),
             'selfieurl' => $row['selfie'] ? moodle_url::make_pluginfile_url($context->id, 'mod_presence', 'selfie',
                 $row['selfie']->get_itemid(), $row['selfie']->get_filepath(), $row['selfie']->get_filename())->out(false) : '',
-            'checks' => array_map(fn($v) => [$v => true], array_values($row['verdicts'])),
+            'checks' => array_values(array_map(fn($v, $key) => [$v => true, 'note' => $notes($row)[$key][0] ?? '',
+                'notebad' => $notes($row)[$key][1] ?? false], $row['verdicts'], array_keys($row['verdicts']))),
             'rechecks' => $total ? "$passed/$total" : '–',
             'recheckfail' => $session->status !== 'live' && $passed < $total,
-            'device' => $row['device'] ? format_string($row['device']->model) : '–',
+            'device' => $row['device'] ? format_string($row['device']->model)
+                : ($row['qr'] ? get_string('qrbrowser', 'mod_presence') : '–'),
             'devicepending' => $row['device'] && $row['device']->status !== 'active',
         ];
     }
