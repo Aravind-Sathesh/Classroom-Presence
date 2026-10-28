@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_presence/qr_screen
+
+    Classroom screen: the rotating QR code students scan.
+
+    Example context (json):
+    {
+        "course": "Signals and Systems", "label": "09:00–09:50 · L1 · LT-1",
+        "pollurl": "https://example.com/mod/presence/qr.php?sessionid=5&poll=1&sesskey=abc"
+    }
+}}
+<div class="presence presence-qr text-center py-3" id="presence-qr">
+    <h2 class="h3 mb-1">{{course}}</h2>
+    <p class="text-body-secondary mb-3">{{label}}</p>
+    <svg role="img" aria-label="{{#str}}qrcode, mod_presence{{/str}}"></svg>
+    <p class="fs-4 mt-3" data-ended hidden>{{#str}}sessionnotlive, mod_presence{{/str}}</p>
+    <p class="fs-4 mt-3 mb-1">{{#str}}marked, mod_presence{{/str}}: <b data-marked>0</b></p>
+    <p class="small text-body-secondary">
+        {{#str}}qrscanhint, mod_presence{{/str}}
+        <span data-location="pending">{{#str}}qrlocationpending, mod_presence{{/str}}</span>
+        <span data-location="ok" hidden>{{#str}}qrlocationok, mod_presence{{/str}} <span data-accuracy></span></span>
+        <span data-location="none" hidden>{{#str}}qrlocationnone, mod_presence{{/str}}</span>
+    </p>
+</div>
+{{#js}}
+require(['mod_presence/qr'], function(qr) {
+    qr.init({{#quote}}{{pollurl}}{{/quote}});
+});
+{{/js}}

@@ -1,0 +1,49 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_presence/scan
+
+    After scanning the classroom QR code: checks how far the phone is from the classroom
+    screen, on the phone, then marks the student.
+
+    Example context (json):
+    {"action": "https://example.com/mod/presence/scan.php?s=5&t=179240000.0123456789abcdef", "sesskey": "abc",
+     "blocked": [{"state": "imprecise", "message": "<p>Turn on Precise Location.</p>",
+                  "action": "https://example.com/mod/presence/scan.php?s=5&t=179240000.0123456789abcdef"}]}
+}}
+<div class="presence">
+    <form method="post" action="{{action}}" id="presence-scan" class="card card-body text-center">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="distance" value="">
+        <input type="hidden" name="accuracy" value="">
+        <div data-state="checking">
+            <p class="mb-2">{{#str}}qrchecking, mod_presence{{/str}}</p>
+            <p class="small text-body-secondary">{{#str}}qrprivacy, mod_presence{{/str}}</p>
+        </div>
+        {{#blocked}}
+        <div data-state="{{state}}" hidden>
+            <div class="text-start">{{{message}}}</div>
+            <a class="btn btn-primary" href="{{action}}">{{#str}}qrtryagain, mod_presence{{/str}}</a>
+        </div>
+        {{/blocked}}
+    </form>
+</div>
+{{#js}}
+require(['mod_presence/scan'], function(scan) {
+    scan.init();
+});
+{{/js}}

@@ -133,3 +133,10 @@
     font-size: .75rem;
     color: var(--bs-secondary-color);
 }
+
+/* Classroom QR screen: as large as the window allows */
+.presence-qr svg {
+    width: min(70vh, 90vw);
+    height: auto;
+    aspect-ratio: 1;
+}

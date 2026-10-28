@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>amd/src/qrcode.js</location>
+    <name>node-qrcode</name>
+    <description>QR code encoder (core only), bundled into one AMD module.</description>
+    <version>1.5.3</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/soldair/node-qrcode</repository>
+    <copyrights>
+      <copyright>2012 Ryan Day</copyright>
+    </copyrights>
+  </library>
+</libraries>
