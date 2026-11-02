@@ -140,3 +140,19 @@
     height: auto;
     aspect-ratio: 1;
 }
+
+/* Ultrasonic emitter / listen spectrum */
+.presence-spectrum {
+    display: block;
+    width: min(100%, 640px);
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-tertiary-bg);
+}
+.presence-ultrasonic [data-token],
+.presence-ultrasonic-listen [data-token] {
+    word-break: break-all;
+}

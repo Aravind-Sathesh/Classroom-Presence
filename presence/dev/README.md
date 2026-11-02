@@ -28,3 +28,8 @@ are gitignored — they stay on the Windows machine and are not part of the shar
 
 The dev site is at http://localhost:8000. Logins: admin / test, and after seeding
 teacher / Teacher1! and student / Student1! (or Google, see dev/google-login.php).
+
+**Ultrasonic desk demo (laptop → phone):** see [demo-ultrasonic.md](demo-ultrasonic.md).
+Phones need HTTPS for the mic — typically
+`cloudflared tunnel --url http://localhost:8000`, then open the Listen page on that
+`https://` URL.

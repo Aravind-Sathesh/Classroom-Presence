@@ -88,6 +88,8 @@ if (has_capability('mod/presence:managesessions', $context)) {
             'action' => $button,
             'qrurl' => $session->status === 'live'
                 ? (new moodle_url('/mod/presence/qr.php', ['sessionid' => $session->id]))->out(false) : '',
+            'ultrasonicurl' => $session->status === 'live'
+                ? (new moodle_url('/mod/presence/ultrasonic.php', ['sessionid' => $session->id]))->out(false) : '',
         ];
     }
     echo $OUTPUT->render_from_template('mod_presence/view_teacher', ['sessions' => $rows]);
@@ -96,11 +98,22 @@ if (has_capability('mod/presence:managesessions', $context)) {
 if (has_capability('mod/presence:mark', $context, null, false)) {
     $sessions = report::student_sessions($presence, (int)$USER->id);
     $rows = [];
+    $liveultrasonic = [];
     foreach ($sessions as $session) {
         if (!$session->markid) {
             $result = $session->status === 'live' ? 'notmarked' : 'absent';
         } else {
             $result = $session->present === null ? 'provisional' : ($session->present ? 'present' : 'absent');
+        }
+        $listenurl = '';
+        if ($session->status === 'live') {
+            $listenurl = (new moodle_url('/mod/presence/ultrasonic_listen.php', [
+                'sessionid' => $session->id,
+            ]))->out(false);
+            $liveultrasonic[] = [
+                'url' => $listenurl,
+                'label' => userdate($session->slotstart, $timefmt) . ' · ' . $groupname((int)$session->groupid),
+            ];
         }
         $rows[] = [
             'date' => userdate($session->slotstart, '%a, %d %b %Y'),
@@ -109,12 +122,18 @@ if (has_capability('mod/presence:mark', $context, null, false)) {
             'result' => get_string('result_' . $result, 'mod_presence'),
             'resultclass' => ['absent' => 'text-danger fw-semibold', 'provisional' => 'text-body-secondary',
                 'notmarked' => 'text-body-secondary'][$result] ?? '',
+            'listenurl' => $listenurl,
         ];
     }
     [$present, $expected] = report::student_attendance($sessions);
     $summary = $expected ? get_string('attendedsummary', 'mod_presence',
         (object)['x' => $present, 'y' => $expected, 'percent' => (int)round(100 * $present / $expected)]) : '';
-    echo $OUTPUT->render_from_template('mod_presence/view_student', ['marks' => $rows, 'summary' => $summary]);
+    echo $OUTPUT->render_from_template('mod_presence/view_student', [
+        'marks' => $rows,
+        'summary' => $summary,
+        'liveultrasonic' => $liveultrasonic,
+        'hasliveultrasonic' => !empty($liveultrasonic),
+    ]);
 }
 
 echo $OUTPUT->footer();

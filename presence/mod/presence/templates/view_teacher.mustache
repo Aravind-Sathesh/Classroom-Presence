@@ -24,6 +24,7 @@
         "sessions": [{
             "time": "09:00–09:50", "group": "L1", "room": "LT-1", "status": "Live", "live": true,
             "qrurl": "https://example.com/mod/presence/qr.php?sessionid=5",
+            "ultrasonicurl": "https://example.com/mod/presence/ultrasonic.php?sessionid=5",
             "action": {"url": "https://example.com/mod/presence/view.php?id=3", "sesskey": "abc",
                        "name": "end", "sessionid": 5, "label": "End session", "primary": false}
         }]
@@ -54,6 +55,9 @@
                         {{#qrurl}}
                         <a class="btn btn-sm btn-primary" href="{{qrurl}}" target="_blank">{{#str}}qrshow, mod_presence{{/str}}</a>
                         {{/qrurl}}
+                        {{#ultrasonicurl}}
+                        <a class="btn btn-sm btn-outline-primary" href="{{ultrasonicurl}}" target="_blank">{{#str}}ultrasonicshow, mod_presence{{/str}}</a>
+                        {{/ultrasonicurl}}
                         {{#action}}
                         <form method="post" action="{{url}}" class="d-inline">
                             <input type="hidden" name="sesskey" value="{{sesskey}}">
